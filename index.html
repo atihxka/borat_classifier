@@ -35,9 +35,11 @@
 
     .container {
       width: 100%;
+      height: 80vh;
       max-width: 420px;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       gap: 14px;
     }
 
@@ -78,6 +80,27 @@
       border-bottom-color: var(--accent);
       opacity: 1;
     }
+    
+    .dot
+    {
+      transform-origin: center;
+      display: inline-block;
+    }
+
+    .dot.active {
+      animation: pulse-glow-dot 1.2s infinite ease-in-out;
+    }
+    
+    @keyframes pulse-glow-dot {
+  0%, 100% {
+    opacity: 0.5;
+    transform: translateY(1px) scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
 
     .slot.filled {
       color: var(--text);
@@ -203,25 +226,30 @@
 </head>
 <body>
   <div class="container">
-    <h1 class="header">🗂 Конструктор классификатора</h1>
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      <h1 class="header">🗂 Конструктор классификатора</h1>
+      
+      <div class="tag-box" id="tagBox"></div>
 
-    <div class="tag-box" id="tagBox"></div>
-
-    <div class="step-card" id="stepCard">
-      <div class="step-title" id="stepTitle"></div>
-      <div class="step-hints" id="stepHints"></div>
+      <div class="step-card" id="stepCard">
+        <div class="step-title" id="stepTitle"></div>
+        <div class="step-hints" id="stepHints"></div>
+      </div>
     </div>
 
-    <div class="keypad" id="keypad"></div>
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      
+      <div class="nav-row hidden" id="navRow">
+        <button class="nav-btn" id="backBtn">⌫ Назад</button>
+        <button class="nav-btn" id="resetBtn">✕ Сбросить</button>
+      </div>
+      
+      <div class="keypad" id="keypad"></div>
 
-    <button class="copy-btn hidden" id="copyBtn">📋 Скопировать хештег</button>
-    <p class="done-hint hidden" id="doneHint">
-      Скопируйте хештег, закройте окно и вставьте его в поиск по каналу.
-    </p>
-
-    <div class="nav-row hidden" id="navRow">
-      <button class="nav-btn" id="backBtn">⌫ Назад</button>
-      <button class="nav-btn" id="resetBtn">✕ Сбросить</button>
+      <button class="copy-btn hidden" id="copyBtn">📋 Скопировать хештег</button>
+      <p class="done-hint hidden" id="doneHint">
+        Скопируйте хештег, закройте окно и вставьте его в поиск по каналу.
+      </p>
     </div>
   </div>
 
@@ -231,37 +259,46 @@
     // ==========================================
     const STEPS = [
       {
-        title: "Шаг 1/5 — Выберите 1-й разряд (Категория):",
+        title: "Выберите 1-й разряд (Назначение сообщения):",
         hints: [
-          "<b>0</b> — Документы",
-          "<b>1</b> — Фотографии",
+          "<b>0</b> — Скип",
+          "<b>1</b> — Для подтверждения",
+          "<b>2</b> — Для отправки в переписке"
+        ]
+      },
+      {
+        title: "Выберите 2-й разряд (Номер персонажа, десятки):",
+        hints: []
+      },
+      {
+        title: "Выберите 3-й разряд (Номер персонажа, единицы):",
+        hints: [
+          "<b>0</b> — Без привязки к персонажу"
+        ]
+      },
+      {
+        title: "Выберите 4-й разряд (Тип сообщения):",
+        hints: [
+          "<b>0</b> — Скип",
+          "<b>1</b> — Фотография",
           "<b>2</b> — Видео",
-          "<b>3</b> — Другое"
+          "<b>3</b> — Кружок",
+          "<b>4</b> — Голосовое"
         ]
       },
       {
-        title: "Шаг 2/5 — Выберите 2-й разряд (Раздел):",
+        title: "Выберите 5-й разряд (Хронология):",
         hints: [
-          "<b>0</b> — Основной",
-          "<b>1</b> — Архив",
-          "<b>2</b> — Черновики"
-        ]
-      },
-      {
-        title: "Шаг 3/5 — Выберите 3-й разряд (Подраздел):",
-        hints: [
-          "Если подраздела нет — выберите <b>0</b>"
-        ]
-      },
-      {
-        title: "Шаг 4/5 — Выберите 4-й разряд (Тип):",
-        hints: [] // Если список пустой, окошко с подсказками скрывается
-      },
-      {
-        title: "Шаг 5/5 — Выберите 5-й разряд (Статус):",
-        hints: [
-          "<b>0</b> — Черновик",
-          "<b>1</b> — Готово"
+          "<b>0</b> — Скип",
+          "<b>1</b> — Полностью в одежде",
+          "<b>2</b> — Заигрывание",
+          "<b>3</b> — Лёгкое раздевание",
+          "<b>4</b> — Нижнее бельё (верх)",
+          "<b>5</b> — Голые сиськи",
+          "<b>6</b> — Нижнее бельё (трусы)",
+          "<b>7</b> — Голая жопа",
+          "<b>8</b> — Голая вагина",
+          "<b>9</b> — Фулл голая",
         ]
       }
     ];
@@ -312,9 +349,9 @@
           return `<span class="slot filled">${digits[idx]}</span>`;
         }
         if (idx === digits.length) {
-          return `<span class="slot active">•</span>`;
+          return `<span class="slot active"><span class="dot active">•</span></span>`;
         }
-        return `<span class="slot empty">•</span>`;
+        return `<span class="slot empty"><span class="dot empty">•</span></span>`;
       };
 
       tagBox.innerHTML =
@@ -340,14 +377,14 @@
         keypad.classList.remove("hidden");
         copyBtn.classList.add("hidden");
         doneHint.classList.add("hidden");
-        resetBtn.textContent = "🔄 Сбросить";
+        resetBtn.textContent = "✕ Сбросить";
       } else {
         stepCard.style.display = "none";
         keypad.classList.add("hidden");
         copyBtn.classList.remove("hidden");
         doneHint.classList.remove("hidden");
         copyBtn.textContent = "📋 Скопировать хештег";
-        resetBtn.textContent = "🔄 Собрать новый";
+        resetBtn.textContent = "↺ Собрать новый";
       }
 
       if (digits.length > 0) {
