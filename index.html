@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Конструктор классификатора</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #f2f3f5);
+      --text: var(--tg-theme-text-color, #1c1c1e);
+      --hint: var(--tg-theme-hint-color, #707579);
+      --btn: var(--tg-theme-button-color, #2481cc);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --accent: var(--tg-theme-accent-text-color, var(--btn));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    /* Окошко с текущим хештегом */
+    .tag-box {
+      background-color: var(--secondary-bg);
+      border-radius: 14px;
+      padding: 18px 12px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      user-select: all;
+    }
+
+    .slot {
+      display: inline-block;
+      min-width: 18px;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .slot.empty {
+      color: var(--hint);
+      opacity: 0.5;
+    }
+
+    .slot.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      opacity: 1;
+    }
+
+    .slot.filled {
+      color: var(--text);
+    }
+
+    /* Карточка с описанием шага */
+    .step-card {
+      background-color: var(--secondary-bg);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .step-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+    }
+
+    .step-hints {
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .step-hints.hidden {
+      display: none;
+    }
+
+    /* Цифровая клавиатура (2 ряда по 5 кнопок) */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .keypad.hidden {
+      display: none;
+    }
+
+    .digit-btn {
+      background-color: var(--secondary-bg);
+      color: var(--text);
+      border: none;
+      border-radius: 12px;
+      height: 54px;
+      font-size: 22px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+
+    .digit-btn:active {
+      transform: scale(0.93);
+      background-color: var(--btn);
+      color: var(--btn-text);
+    }
+
+    /* Кнопка копирования (появляется в конце) */
+    .copy-btn {
+      width: 100%;
+      background-color: var(--btn);
+      color: var(--btn-text);
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .copy-btn:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+
+    .copy-btn.hidden {
+      display: none;
+    }
+
+    .done-hint {
+      text-align: center;
+      font-size: 13px;
+      color: var(--hint);
+      margin: -4px 0 0 0;
+    }
+
+    .done-hint.hidden {
+      display: none;
+    }
+
+    /* Кнопки Назад / Сбросить */
+    .nav-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .nav-row.hidden {
+      display: none;
+    }
+
+    .nav-btn {
+      background-color: var(--secondary-bg);
+      color: var(--text);
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .nav-btn:active {
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="header">🗂 Конструктор классификатора</h1>
+
+    <div class="tag-box" id="tagBox"></div>
+
+    <div class="step-card" id="stepCard">
+      <div class="step-title" id="stepTitle"></div>
+      <div class="step-hints" id="stepHints"></div>
+    </div>
+
+    <div class="keypad" id="keypad"></div>
+
+    <button class="copy-btn hidden" id="copyBtn">📋 Скопировать хештег</button>
+    <p class="done-hint hidden" id="doneHint">
+      Скопируйте хештег, закройте окно и вставьте его в поиск по каналу.
+    </p>
+
+    <div class="nav-row hidden" id="navRow">
+      <button class="nav-btn" id="backBtn">⌫ Назад</button>
+      <button class="nav-btn" id="resetBtn">✕ Сбросить</button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // НАСТРОЙКА ОПИСАНИЙ ДЛЯ КАЖДОГО ИЗ 5 ШАГОВ
+    // ==========================================
+    const STEPS = [
+      {
+        title: "Шаг 1/5 — Выберите 1-й разряд (Категория):",
+        hints: [
+          "<b>0</b> — Документы",
+          "<b>1</b> — Фотографии",
+          "<b>2</b> — Видео",
+          "<b>3</b> — Другое"
+        ]
+      },
+      {
+        title: "Шаг 2/5 — Выберите 2-й разряд (Раздел):",
+        hints: [
+          "<b>0</b> — Основной",
+          "<b>1</b> — Архив",
+          "<b>2</b> — Черновики"
+        ]
+      },
+      {
+        title: "Шаг 3/5 — Выберите 3-й разряд (Подраздел):",
+        hints: [
+          "Если подраздела нет — выберите <b>0</b>"
+        ]
+      },
+      {
+        title: "Шаг 4/5 — Выберите 4-й разряд (Тип):",
+        hints: [] // Если список пустой, окошко с подсказками скрывается
+      },
+      {
+        title: "Шаг 5/5 — Выберите 5-й разряд (Статус):",
+        hints: [
+          "<b>0</b> — Черновик",
+          "<b>1</b> — Готово"
+        ]
+      }
+    ];
+
+    // Инициализация Telegram Web App
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    let digits = "";
+    let copyTimer = null;
+
+    const tagBox = document.getElementById("tagBox");
+    const stepCard = document.getElementById("stepCard");
+    const stepTitle = document.getElementById("stepTitle");
+    const stepHints = document.getElementById("stepHints");
+    const keypad = document.getElementById("keypad");
+    const copyBtn = document.getElementById("copyBtn");
+    const doneHint = document.getElementById("doneHint");
+    const navRow = document.getElementById("navRow");
+    const backBtn = document.getElementById("backBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    // Создаем кнопки от 0 до 9
+    for (let i = 0; i <= 9; i++) {
+      const btn = document.createElement("button");
+      btn.className = "digit-btn";
+      btn.textContent = i;
+      btn.addEventListener("click", () => {
+        if (digits.length < 5) {
+          digits += String(i);
+          tg?.HapticFeedback?.impactOccurred("light");
+          render();
+        }
+      });
+      keypad.appendChild(btn);
+    }
+
+    function getPlainTag() {
+      return `#id${digits[0]}_${digits[1]}${digits[2]}_${digits[3]}_${digits[4]}`;
+    }
+
+    function renderTag() {
+      const slot = (idx) => {
+        if (idx < digits.length) {
+          return `<span class="slot filled">${digits[idx]}</span>`;
+        }
+        if (idx === digits.length) {
+          return `<span class="slot active">•</span>`;
+        }
+        return `<span class="slot empty">•</span>`;
+      };
+
+      tagBox.innerHTML =
+        `#id${slot(0)}_${slot(1)}${slot(2)}_${slot(3)}_${slot(4)}`;
+    }
+
+    function render() {
+      renderTag();
+      const isDone = digits.length === 5;
+
+      if (!isDone) {
+        const step = STEPS[digits.length];
+        stepCard.style.display = "block";
+        stepTitle.textContent = step.title;
+
+        if (step.hints && step.hints.length > 0) {
+          stepHints.innerHTML = step.hints.join("<br>");
+          stepHints.classList.remove("hidden");
+        } else {
+          stepHints.classList.add("hidden");
+        }
+
+        keypad.classList.remove("hidden");
+        copyBtn.classList.add("hidden");
+        doneHint.classList.add("hidden");
+        resetBtn.textContent = "🔄 Сбросить";
+      } else {
+        stepCard.style.display = "none";
+        keypad.classList.add("hidden");
+        copyBtn.classList.remove("hidden");
+        doneHint.classList.remove("hidden");
+        copyBtn.textContent = "📋 Скопировать хештег";
+        resetBtn.textContent = "🔄 Собрать новый";
+      }
+
+      if (digits.length > 0) {
+        navRow.classList.remove("hidden");
+      } else {
+        navRow.classList.add("hidden");
+      }
+    }
+
+    backBtn.addEventListener("click", () => {
+      if (digits.length > 0) {
+        digits = digits.slice(0, -1);
+        tg?.HapticFeedback?.impactOccurred("light");
+        render();
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      digits = "";
+      tg?.HapticFeedback?.impactOccurred("medium");
+      render();
+    });
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(area);
+        return ok;
+      }
+    }
+
+    copyBtn.addEventListener("click", async () => {
+      const ok = await copyText(getPlainTag());
+      if (ok) {
+        tg?.HapticFeedback?.notificationOccurred("success");
+        copyBtn.textContent = "✅ Скопировано!";
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyBtn.textContent = "📋 Скопировать хештег";
+        }, 2000);
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
